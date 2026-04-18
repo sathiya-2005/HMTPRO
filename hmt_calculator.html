@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HMT Pro — Heat & Mass Transfer Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c23;
+    --border: #252a35;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --danger: #ff4757;
+    --warning: #ffa502;
+    --grid: rgba(0,212,255,0.04);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Grid BG */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index:10;
+    padding: 20px 40px;
+    display: flex; align-items:center; justify-content:space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,12,16,0.9);
+    backdrop-filter: blur(10px);
+  }
+  .logo { display:flex; align-items:center; gap:12px; }
+  .logo-icon {
+    width:40px; height:40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+  }
+  .logo-text { font-family:'Syne',sans-serif; font-weight:800; font-size:1.3rem; letter-spacing:-0.5px; }
+  .logo-text span { color: var(--accent); }
+  .header-badge {
+    font-size:0.65rem; padding:4px 10px;
+    border:1px solid var(--accent);
+    color:var(--accent); border-radius:20px;
+    letter-spacing:2px; text-transform:uppercase;
+  }
+
+  /* MAIN LAYOUT */
+  .app {
+    position:relative; z-index:1;
+    max-width: 1400px; margin: 0 auto;
+    padding: 30px 24px;
+  }
+
+  /* HERO */
+  .hero {
+    text-align:center; padding:40px 20px 30px;
+    position:relative;
+  }
+  .hero h1 {
+    font-family:'Syne',sans-serif; font-weight:800;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height:1.1; margin-bottom:12px;
+  }
+  .hero h1 .line2 { color:var(--accent); display:block; }
+  .hero p { color:var(--muted); font-size:0.85rem; max-width:500px; margin:0 auto; line-height:1.7; }
+
+  /* CONTROL PANEL */
+  .control-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:16px;
+    padding:28px;
+    margin-bottom:24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .control-panel::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  }
+
+  .panel-title {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.75rem; letter-spacing:3px; text-transform:uppercase;
+    color:var(--muted); margin-bottom:20px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom:20px;
+  }
+  .input-group { display:flex; flex-direction:column; gap:6px; }
+  .input-group label {
+    font-size:0.7rem; color:var(--muted);
+    letter-spacing:1px; text-transform:uppercase;
+  }
+  .input-group label span { color:var(--accent); margin-left:4px; font-size:0.65rem; }
+  .input-wrap { position:relative; }
+  .input-wrap input, .input-wrap select {
+    width:100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius:8px;
+    padding: 10px 40px 10px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    outline:none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-wrap select { padding-right: 12px; cursor:pointer; }
+  .input-wrap input:focus, .input-wrap select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+  .input-unit {
+    position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    font-size:0.65rem; color:var(--muted); pointer-events:none;
+  }
+  .input-wrap select + .input-unit { display:none; }
+
+  .btn-row { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn {
+    padding:12px 28px; border-radius:8px; border:none; cursor:pointer;
+    font-family:'JetBrains Mono',monospace; font-size:0.85rem; font-weight:500;
+    letter-spacing:1px; text-transform:uppercase;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #000;
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(0,212,255,0.3); }
+  .btn-secondary {
+    background: transparent; border:1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-secondary:hover { border-color:var(--accent2); color:var(--accent2); }
+  .btn-accent2 {
+    background: linear-gradient(135deg, var(--accent2), #cc4400);
+    color:#fff;
+  }
+  .btn-accent2:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(255,107,53,0.3); }
+
+  /* TABS */
+  .tabs {
+    display:flex; gap:4px;
+    background: var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:4px;
+    margin-bottom:24px;
+    overflow-x:auto;
+    flex-wrap:wrap;
+  }
+  .tab-btn {
+    padding:8px 16px; border-radius:8px; border:none; cursor:pointer;
+    font-family:'JetBrains Mono',monospace; font-size:0.75rem;
+    color:var(--muted); background:transparent;
+    transition:all 0.2s; white-space:nowrap;
+    letter-spacing:0.5px;
+  }
+  .tab-btn.active {
+    background: var(--surface2);
+    color: var(--accent);
+    border:1px solid var(--border);
+  }
+
+  /* RESULTS SECTION */
+  .results-section { display:none; }
+  .results-section.visible { display:block; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom:24px;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+    transition: border-color 0.2s, transform 0.2s;
+    animation: fadeIn 0.4s ease forwards;
+    opacity:0;
+  }
+  .result-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  @keyframes fadeIn {
+    from { opacity:0; transform:translateY(10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .card-header {
+    display:flex; align-items:center; gap:10px; margin-bottom:12px;
+  }
+  .card-icon {
+    width:32px; height:32px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; flex-shrink:0;
+  }
+  .card-icon.blue { background:rgba(0,212,255,0.15); }
+  .card-icon.orange { background:rgba(255,107,53,0.15); }
+  .card-icon.green { background:rgba(57,255,20,0.15); }
+  .card-icon.purple { background:rgba(161,116,255,0.15); }
+  .card-icon.yellow { background:rgba(255,165,2,0.15); }
+
+  .card-name {
+    font-size:0.8rem; color:var(--muted);
+    text-transform:uppercase; letter-spacing:1px;
+  }
+  .card-symbol { font-size:0.7rem; color:var(--accent); }
+
+  .card-value {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:1.4rem; color:var(--text);
+    margin-bottom:4px;
+  }
+  .card-value span { font-size:0.75rem; color:var(--muted); font-family:'JetBrains Mono',monospace; font-weight:400; }
+  .card-desc { font-size:0.68rem; color:var(--muted); line-height:1.5; }
+  .card-formula { 
+    margin-top:8px; padding:6px 10px;
+    background:var(--surface2); border-radius:6px;
+    font-size:0.7rem; color:var(--accent); border-left:2px solid var(--accent);
+  }
+
+  /* DIMENSIONLESS NUMBERS */
+  .dimless-grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap:12px;
+    margin-bottom:24px;
+  }
+  .dimless-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px; padding:16px;
+    animation: fadeIn 0.4s ease forwards; opacity:0;
+  }
+  .dimless-name {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.9rem; margin-bottom:4px;
+    color: var(--accent);
+  }
+  .dimless-value {
+    font-size:1.5rem; font-weight:700;
+    margin-bottom:6px;
+  }
+  .regime-badge {
+    display:inline-block; padding:3px 8px; border-radius:20px;
+    font-size:0.65rem; letter-spacing:1px; text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .regime-laminar { background:rgba(57,255,20,0.15); color:var(--accent3); border:1px solid rgba(57,255,20,0.3); }
+  .regime-turbulent { background:rgba(255,71,87,0.15); color:var(--danger); border:1px solid rgba(255,71,87,0.3); }
+  .regime-transition { background:rgba(255,165,2,0.15); color:var(--warning); border:1px solid rgba(255,165,2,0.3); }
+  .regime-natural { background:rgba(0,212,255,0.15); color:var(--accent); border:1px solid rgba(0,212,255,0.3); }
+
+  /* HEAT TRANSFER CORRELATIONS */
+  .corr-panel {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px; padding:20px;
+    margin-bottom:16px;
+    animation: fadeIn 0.4s ease forwards; opacity:0;
+  }
+  .corr-title {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.9rem; margin-bottom:12px; color:var(--text);
+  }
+  .corr-table { width:100%; border-collapse:collapse; }
+  .corr-table td, .corr-table th {
+    padding:8px 12px; font-size:0.78rem;
+    border-bottom:1px solid var(--border);
+    text-align:left;
+  }
+  .corr-table th { color:var(--muted); font-weight:400; letter-spacing:1px; text-transform:uppercase; font-size:0.7rem; }
+  .corr-table td:last-child { color:var(--accent); font-weight:600; }
+
+  /* CHARTS */
+  .chart-container {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px; padding:20px;
+    margin-bottom:16px;
+  }
+  .chart-title {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.85rem; color:var(--muted); margin-bottom:16px;
+    text-transform:uppercase; letter-spacing:2px;
+  }
+  canvas { max-width:100%; }
+
+  /* PSYCHROMETRIC */
+  .psych-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px; padding:20px;
+    margin-bottom:16px;
+  }
+
+  /* TOOLS */
+  .tools-grid {
+    display:grid; grid-template-columns: repeat(auto-fit,minmax(300px,1fr));
+    gap:16px; margin-bottom:16px;
+  }
+  .tool-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:20px;
+  }
+  .tool-card h3 {
+    font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.9rem; margin-bottom:14px; color:var(--accent);
+  }
+
+  /* STATUS */
+  .status-bar {
+    position:fixed; bottom:20px; right:20px;
+    background:var(--surface); border:1px solid var(--accent);
+    border-radius:10px; padding:10px 16px;
+    font-size:0.75rem; color:var(--accent);
+    opacity:0; transition:opacity 0.3s; z-index:100;
+    display:flex; align-items:center; gap:8px;
+  }
+  .status-bar.show { opacity:1; }
+  .status-dot { width:6px; height:6px; border-radius:50%; background:var(--accent3); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  /* EXPORT PANEL */
+  .export-panel {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:20px; margin-bottom:16px;
+  }
+  .copy-btn {
+    padding:6px 12px; border-radius:6px; border:1px solid var(--border);
+    background:var(--surface2); color:var(--muted);
+    font-family:'JetBrains Mono',monospace; font-size:0.72rem;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .copy-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* RESPONSIVE */
+  @media(max-width:600px) {
+    header { padding:14px 16px; }
+    .app { padding:16px 12px; }
+    .hero h1 { font-size:1.8rem; }
+    .input-grid { grid-template-columns:1fr 1fr; }
+    .results-grid { grid-template-columns:1fr; }
+    .btn { padding:10px 16px; font-size:0.75rem; }
+  }
+
+  /* TOOLTIP */
+  [data-tip] { position:relative; cursor:help; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--text); font-size:0.7rem;
+    padding:6px 10px; border-radius:6px; white-space:nowrap;
+    z-index:999; pointer-events:none; line-height:1.5;
+  }
+
+  /* Number animation */
+  .number-animate { animation: countUp 0.5s ease; }
+  @keyframes countUp { from { opacity:0; transform:scale(0.8); } to { opacity:1; transform:scale(1); } }
+
+  select option { background: var(--surface2); }
+
+  /* Staggered card animations */
+  .result-card:nth-child(1) { animation-delay:0.05s; }
+  .result-card:nth-child(2) { animation-delay:0.10s; }
+  .result-card:nth-child(3) { animation-delay:0.15s; }
+  .result-card:nth-child(4) { animation-delay:0.20s; }
+  .result-card:nth-child(5) { animation-delay:0.25s; }
+  .result-card:nth-child(6) { animation-delay:0.30s; }
+  .result-card:nth-child(7) { animation-delay:0.35s; }
+  .result-card:nth-child(8) { animation-delay:0.40s; }
+  .result-card:nth-child(9) { animation-delay:0.45s; }
+  .result-card:nth-child(10) { animation-delay:0.50s; }
+  .result-card:nth-child(11) { animation-delay:0.55s; }
+  .result-card:nth-child(12) { animation-delay:0.60s; }
+  .dimless-card:nth-child(1) { animation-delay:0.05s; }
+  .dimless-card:nth-child(2) { animation-delay:0.10s; }
+  .dimless-card:nth-child(3) { animation-delay:0.15s; }
+  .dimless-card:nth-child(4) { animation-delay:0.20s; }
+  .dimless-card:nth-child(5) { animation-delay:0.25s; }
+  .dimless-card:nth-child(6) { animation-delay:0.30s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌡</div>
+    <div class="logo-text">HMT<span>Pro</span></div>
+  </div>
+  <div class="header-badge">v2.0 — Full Solver</div>
+</header>
+
+<div class="app">
+  <div class="hero">
+    <h1>Heat & Mass Transfer<span class="line2">Property Calculator</span></h1>
+    <p>Enter temperature, pressure, and material to instantly compute all thermophysical and transport properties needed for HMT analysis.</p>
+  </div>
+
+  <!-- INPUT PANEL -->
+  <div class="control-panel">
+    <div class="panel-title">// Input Parameters</div>
+    <div class="input-grid">
+      <div class="input-group">
+        <label>Material <span>fluid</span></label>
+        <div class="input-wrap">
+          <select id="material" onchange="updateMaterialHints()">
+            <option value="air">Air</option>
+            <option value="water">Water (liquid)</option>
+            <option value="steam">Steam (vapor)</option>
+            <option value="co2">Carbon Dioxide (CO₂)</option>
+            <option value="nitrogen">Nitrogen (N₂)</option>
+            <option value="hydrogen">Hydrogen (H₂)</option>
+            <option value="oxygen">Oxygen (O₂)</option>
+            <option value="methane">Methane (CH₄)</option>
+            <option value="ethanol">Ethanol</option>
+            <option value="engine_oil">Engine Oil (SAE 10W)</option>
+            <option value="glycerol">Glycerol</option>
+            <option value="mercury">Mercury (Hg)</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Temperature <span>T</span></label>
+        <div class="input-wrap">
+          <input type="number" id="temperature" value="300" step="1" min="-273">
+          <span class="input-unit">K</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Pressure <span>P</span></label>
+        <div class="input-wrap">
+          <input type="number" id="pressure" value="101325" step="100" min="1">
+          <span class="input-unit">Pa</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Velocity <span>u∞</span></label>
+        <div class="input-wrap">
+          <input type="number" id="velocity" value="5" step="0.1" min="0">
+          <span class="input-unit">m/s</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Char. Length <span>L</span></label>
+        <div class="input-wrap">
+          <input type="number" id="char_length" value="0.1" step="0.01" min="0.001">
+          <span class="input-unit">m</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Wall Temp <span>Tw</span></label>
+        <div class="input-wrap">
+          <input type="number" id="wall_temp" value="350" step="1">
+          <span class="input-unit">K</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Heat Flux <span>q″</span></label>
+        <div class="input-wrap">
+          <input type="number" id="heat_flux" value="1000" step="100">
+          <span class="input-unit">W/m²</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Geometry</label>
+        <div class="input-wrap">
+          <select id="geometry">
+            <option value="flat_plate">Flat Plate</option>
+            <option value="cylinder">Cylinder (external)</option>
+            <option value="sphere">Sphere</option>
+            <option value="pipe_internal">Pipe (internal)</option>
+            <option value="annulus">Annulus</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="material-hint" style="font-size:0.72rem;color:var(--muted);margin-bottom:16px;padding:8px 12px;background:var(--surface2);border-radius:6px;border-left:2px solid var(--accent2);">
+      ℹ Air: ideal gas mixture (N₂/O₂). Valid range: 200–2500 K, 1 kPa–10 MPa.
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="calculate()">⚡ Calculate All</button>
+      <button class="btn btn-accent2" onclick="calculateCorrelations()">📐 Run Correlations</button>
+      <button class="btn btn-secondary" onclick="resetAll()">↺ Reset</button>
+      <button class="btn btn-secondary" onclick="showTools()">🔧 Tools</button>
+      <button class="btn btn-secondary" onclick="exportResults()">📋 Export</button>
+    </div>
+  </div>
+
+  <!-- RESULTS TABS -->
+  <div class="tabs" id="mainTabs" style="display:none;">
+    <button class="tab-btn active" onclick="showTab('properties')">Thermo Properties</button>
+    <button class="tab-btn" onclick="showTab('transport')">Transport Props</button>
+    <button class="tab-btn" onclick="showTab('dimless')">Dimensionless Nos.</button>
+    <button class="tab-btn" onclick="showTab('correlations')">HT Correlations</button>
+    <button class="tab-btn" onclick="showTab('mass_transfer')">Mass Transfer</button>
+    <button class="tab-btn" onclick="showTab('radiation')">Radiation</button>
+    <button class="tab-btn" onclick="showTab('charts')">Charts</button>
+    <button class="tab-btn" onclick="showTab('tools_tab')">Extra Tools</button>
+  </div>
+
+  <!-- PROPERTIES TAB -->
+  <div class="results-section" id="tab-properties">
+    <div class="panel-title">// Thermodynamic Properties</div>
+    <div class="results-grid" id="thermo-results"></div>
+  </div>
+
+  <!-- TRANSPORT TAB -->
+  <div class="results-section" id="tab-transport">
+    <div class="panel-title">// Transport Properties</div>
+    <div class="results-grid" id="transport-results"></div>
+  </div>
+
+  <!-- DIMENSIONLESS TAB -->
+  <div class="results-section" id="tab-dimless">
+    <div class="panel-title">// Dimensionless Numbers</div>
+    <div class="dimless-grid" id="dimless-results"></div>
+  </div>
+
+  <!-- CORRELATIONS TAB -->
+  <div class="results-section" id="tab-correlations">
+    <div class="panel-title">// Heat Transfer Correlations & Convective HTC</div>
+    <div id="corr-results"></div>
+  </div>
+
+  <!-- MASS TRANSFER TAB -->
+  <div class="results-section" id="tab-mass_transfer">
+    <div class="panel-title">// Mass Transfer Properties</div>
+    <div class="results-grid" id="mass-results"></div>
+    <div id="mass-extra"></div>
+  </div>
+
+  <!-- RADIATION TAB -->
+  <div class="results-section" id="tab-radiation">
+    <div class="panel-title">// Radiation Heat Transfer</div>
+    <div class="results-grid" id="rad-results"></div>
+  </div>
+
+  <!-- CHARTS TAB -->
+  <div class="results-section" id="tab-charts">
+    <div class="panel-title">// Property vs Temperature Charts</div>
+    <div class="chart-container">
+      <div class="chart-title">Thermal Conductivity & Viscosity vs Temperature</div>
+      <canvas id="propChart" height="280"></canvas>
+    </div>
+    <div class="chart-container">
+      <div class="chart-title">Prandtl Number & Specific Heat vs Temperature</div>
+      <canvas id="prChart" height="280"></canvas>
+    </div>
+  </div>
+
+  <!-- EXTRA TOOLS TAB -->
+  <div class="results-section" id="tab-tools_tab">
+    <div class="panel-title">// Extra HMT Tools</div>
+    <div class="tools-grid">
+
+      <!-- Unit Converter -->
+      <div class="tool-card">
+        <h3>⚖ Temperature Converter</h3>
+        <div style="display:grid;gap:10px;">
+          <div class="input-group">
+            <label>Kelvin</label>
+            <div class="input-wrap"><input type="number" id="tc_k" oninput="convertTemp('k')" placeholder="K"><span class="input-unit">K</span></div>
+          </div>
+          <div class="input-group">
+            <label>Celsius</label>
+            <div class="input-wrap"><input type="number" id="tc_c" oninput="convertTemp('c')" placeholder="°C"><span class="input-unit">°C</span></div>
+          </div>
+          <div class="input-group">
+            <label>Fahrenheit</label>
+            <div class="input-wrap"><input type="number" id="tc_f" oninput="convertTemp('f')" placeholder="°F"><span class="input-unit">°F</span></div>
+          </div>
+          <div class="input-group">
+            <label>Rankine</label>
+            <div class="input-wrap"><input type="number" id="tc_r" oninput="convertTemp('r')" placeholder="°R"><span class="input-unit">°R</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LMTD Calculator -->
+      <div class="tool-card">
+        <h3>🔄 LMTD Calculator</h3>
+        <div style="display:grid;gap:10px;">
+          <div class="input-group"><label>Hot In (Th,i)</label><div class="input-wrap"><input type="number" id="lm_thi" value="80" placeholder="°C"><span class="input-unit">°C</span></div></div>
+          <div class="input-group"><label>Hot Out (Th,o)</label><div class="input-wrap"><input type="number" id="lm_tho" value="40" placeholder="°C"><span class="input-unit">°C</span></div></div>
+          <div class="input-group"><label>Cold In (Tc,i)</label><div class="input-wrap"><input type="number" id="lm_tci" value="20" placeholder="°C"><span class="input-unit">°C</span></div></div>
+          <div class="input-group"><label>Cold Out (Tc,o)</label><div class="input-wrap"><input type="number" id="lm_tco" value="50" placeholder="°C"><span class="input-unit">°C</span></div></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" style="flex:1;padding:10px 0;" onclick="calcLMTD('parallel')">Parallel</button>
+            <button class="btn btn-accent2" style="flex:1;padding:10px 0;" onclick="calcLMTD('counter')">Counter</button>
+          </div>
+          <div id="lmtd-result" style="padding:10px;background:var(--surface2);border-radius:8px;font-size:0.85rem;display:none;"></div>
+        </div>
+      </div>
+
+      <!-- NTU-ε -->
+      <div class="tool-card">
+        <h3>📊 NTU-Effectiveness</h3>
+        <div style="display:grid;gap:10px;">
+          <div class="input-group"><label>C_min (W/K)</label><div class="input-wrap"><input type="number" id="ntu_cmin" value="1000" placeholder="W/K"><span class="input-unit">W/K</span></div></div>
+          <div class="input-group"><label>C_max (W/K)</label><div class="input-wrap"><input type="number" id="ntu_cmax" value="2000" placeholder="W/K"><span class="input-unit">W/K</span></div></div>
+          <div class="input-group"><label>NTU</label><div class="input-wrap"><input type="number" id="ntu_val" value="2" placeholder="NTU" step="0.1"><span class="input-unit">—</span></div></div>
+          <div class="input-group">
+            <label>HX Type</label>
+            <div class="input-wrap">
+              <select id="hx_type">
+                <option value="parallel">Parallel Flow</option>
+                <option value="counter">Counter Flow</option>
+                <option value="condenser">Condenser/Evaporator</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="padding:10px;" onclick="calcNTU()">Calculate ε</button>
+          <div id="ntu-result" style="padding:10px;background:var(--surface2);border-radius:8px;font-size:0.85rem;display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Fin Efficiency -->
+      <div class="tool-card">
+        <h3>🔱 Fin Efficiency</h3>
+        <div style="display:grid;gap:10px;">
+          <div class="input-group"><label>h (W/m²K)</label><div class="input-wrap"><input type="number" id="fin_h" value="50" placeholder="h"><span class="input-unit">W/m²K</span></div></div>
+          <div class="input-group"><label>k (W/mK)</label><div class="input-wrap"><input type="number" id="fin_k" value="200" placeholder="k"><span class="input-unit">W/mK</span></div></div>
+          <div class="input-group"><label>Fin Length L</label><div class="input-wrap"><input type="number" id="fin_L" value="0.05" placeholder="L" step="0.001"><span class="input-unit">m</span></div></div>
+          <div class="input-group"><label>Fin Thickness t</label><div class="input-wrap"><input type="number" id="fin_t" value="0.002" placeholder="t" step="0.0001"><span class="input-unit">m</span></div></div>
+          <div class="input-group">
+            <label>Fin Type</label>
+            <div class="input-wrap"><select id="fin_type"><option value="rect">Rectangular</option><option value="spine">Spine (pin)</option></select></div>
+          </div>
+          <button class="btn btn-primary" style="padding:10px;" onclick="calcFin()">Calculate</button>
+          <div id="fin-result" style="padding:10px;background:var(--surface2);border-radius:8px;font-size:0.85rem;display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Conduction Resistance -->
+      <div class="tool-card">
+        <h3>🧱 Thermal Resistance Network</h3>
+        <div style="display:grid;gap:10px;">
+          <div class="input-group"><label>h_inner (W/m²K)</label><div class="input-wrap"><input type="number" id="res_hi" value="500"><span class="input-unit">W/m²K</span></div></div>
+          <div class="input-group"><label>h_outer (W/m²K)</label><div class="input-wrap"><input type="number" id="res_ho" value="10"><span class="input-unit">W/m²K</span></div></div>
+          <div class="input-group"><label>Wall k (W/mK)</label><div class="input-wrap"><input type="number" id="res_k" value="50"><span class="input-unit">W/mK</span></div></div>
+          <div class="input-group"><label>Wall Thickness</label><div class="input-wrap"><input type="number" id="res_t" value="0.01" step="0.001"><span class="input-unit">m</span></div></div>
+          <div class="input-group"><label>Area A</label><div class="input-wrap"><input type="number" id="res_A" value="1"><span class="input-unit">m²</span></div></div>
+          <button class="btn btn-primary" style="padding:10px;" onclick="calcResistance()">Calculate U & R</button>
+          <div id="res-result" style="padding:10px;background:var(--surface2);border-radius:8px;font-size:0.85rem;display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Psychrometrics -->
+      <div class="tool-card">
+        <h3>💧 Psychrometrics (Moist Air)</h3>
+        <div style="display:grid;gap:10px;">
+          <div class="input-group"><label>Dry Bulb Temp</label><div class="input-wrap"><input type="number" id="psy_tdb" value="30"><span class="input-unit">°C</span></div></div>
+          <div class="input-group"><label>Relative Humidity</label><div class="input-wrap"><input type="number" id="psy_rh" value="60" min="0" max="100"><span class="input-unit">%</span></div></div>
+          <div class="input-group"><label>Pressure</label><div class="input-wrap"><input type="number" id="psy_P" value="101325"><span class="input-unit">Pa</span></div></div>
+          <button class="btn btn-primary" style="padding:10px;" onclick="calcPsycho()">Calculate</button>
+          <div id="psyco-result" style="padding:10px;background:var(--surface2);border-radius:8px;font-size:0.75rem;display:none;line-height:2;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EXPORT PANEL (hidden by default) -->
+  <div class="export-panel" id="exportPanel" style="display:none;">
+    <div class="panel-title">// Export Results</div>
+    <pre id="export-text" style="font-size:0.72rem;color:var(--muted);white-space:pre-wrap;line-height:1.8;max-height:400px;overflow-y:auto;"></pre>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      <button class="copy-btn" onclick="copyToClipboard()">📋 Copy to Clipboard</button>
+      <button class="copy-btn" onclick="downloadResults()">💾 Download .txt</button>
+      <button class="copy-btn" onclick="document.getElementById('exportPanel').style.display='none'">✕ Close</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="status-bar" id="statusBar">
+  <div class="status-dot"></div>
+  <span id="statusText">Calculating...</span>
+</div>
+
+<script>
+// =====================================================================
+// MATERIAL DATABASE — Polynomial coefficients & property calculators
+// =====================================================================
+const MaterialDB = {
+  air: {
+    name: "Air", hint: "Ideal gas mixture (N₂/O₂). Valid: 200–2500 K.",
+    type: "gas",
+    M: 28.97e-3, // kg/mol
+    cp: T => 1030 - 0.198*T + 4.0e-4*T*T - 9.9e-8*T*T*T + (T>1000?200:0), // J/kgK rough
+    k: T => 2.495e-3 * Math.pow(T,0.8646), // W/mK Sutherland-like
+    mu: T => 1.716e-5 * Math.pow(T/273.15, 1.5) * (273.15+110.4)/(T+110.4), // Pa·s Sutherland
+    Pr: T => { let mu=MaterialDB.air.mu(T), k=MaterialDB.air.k(T), cp=MaterialDB.air.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*28.97e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.4 - 0.0003*(T-300)/100,
+    species: "N₂(78.09%), O₂(20.95%), Ar(0.93%)",
+    Dab: T => 2.1e-5 * Math.pow(T/300, 1.75), // binary diffusivity approx m²/s
+  },
+  water: {
+    name: "Water (liquid)", hint: "Liquid water. Valid: 273–647 K.",
+    type: "liquid",
+    M: 18.015e-3,
+    cp: T => 4200 - 3.0*(T-300) + 0.02*(T-300)*(T-300),
+    k: T => 0.56 + 0.002*(T-273) - 1.4e-5*(T-273)*(T-273),
+    mu: T => 0.001787 * Math.exp(-0.0368*(T-273.15) + 0.000126*(T-273.15)*(T-273.15)),
+    Pr: T => { let mu=MaterialDB.water.mu(T), k=MaterialDB.water.k(T), cp=MaterialDB.water.cp(T); return mu*cp/k; },
+    rho: (T,P) => 999.83 - 0.0635*(T-273.15) - 0.0037*(T-273.15)*(T-273.15),
+    beta: T => (T<350) ? (2.1e-4 + 0.0021*(T-273)) : 7.5e-4,
+    gamma: T => null,
+    species: "H₂O",
+    Dab: T => 2.0e-9 * Math.exp(-2432/T), // O₂ in water approx
+  },
+  steam: {
+    name: "Steam (vapor)", hint: "Superheated steam. Valid: 373–1000 K.",
+    type: "gas",
+    M: 18.015e-3,
+    cp: T => 1875 + 0.27*(T-373) - 5e-5*(T-373)*(T-373),
+    k: T => 0.0181 + 1.2e-4*(T-373),
+    mu: T => 1.12e-5 + 3.6e-8*(T-373),
+    Pr: T => { let mu=MaterialDB.steam.mu(T), k=MaterialDB.steam.k(T), cp=MaterialDB.steam.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*18.015e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.33,
+    species: "H₂O(g)",
+    Dab: T => 2.8e-5 * Math.pow(T/300, 1.5),
+  },
+  co2: {
+    name: "Carbon Dioxide", hint: "CO₂ gas. Valid: 220–1200 K.",
+    type: "gas",
+    M: 44.01e-3,
+    cp: T => 850 + 0.7*(T-300) - 3e-4*(T-300)*(T-300),
+    k: T => 0.0073 + 7e-5*(T-300),
+    mu: T => 1.37e-5 * Math.pow(T/300, 0.93),
+    Pr: T => { let mu=MaterialDB.co2.mu(T), k=MaterialDB.co2.k(T), cp=MaterialDB.co2.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*44.01e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.3,
+    species: "CO₂",
+    Dab: T => 1.6e-5 * Math.pow(T/300, 1.75),
+  },
+  nitrogen: {
+    name: "Nitrogen (N₂)", hint: "N₂ gas. Valid: 100–2000 K.",
+    type: "gas",
+    M: 28.014e-3,
+    cp: T => 1040 - 0.1*(T-300) + 2e-4*(T-300)*(T-300),
+    k: T => 0.0242 + 8e-5*(T-300),
+    mu: T => 1.663e-5 * Math.pow(T/273, 1.5) * (273+107)/(T+107),
+    Pr: T => { let mu=MaterialDB.nitrogen.mu(T), k=MaterialDB.nitrogen.k(T), cp=MaterialDB.nitrogen.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*28.014e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.4,
+    species: "N₂",
+    Dab: T => 2.0e-5 * Math.pow(T/300, 1.75),
+  },
+  hydrogen: {
+    name: "Hydrogen (H₂)", hint: "H₂ gas. Valid: 100–2500 K.",
+    type: "gas",
+    M: 2.016e-3,
+    cp: T => 14310 + 0.1*(T-300),
+    k: T => 0.1672 + 6e-4*(T-300),
+    mu: T => 8.4e-6 * Math.pow(T/300, 0.7),
+    Pr: T => { let mu=MaterialDB.hydrogen.mu(T), k=MaterialDB.hydrogen.k(T), cp=MaterialDB.hydrogen.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*2.016e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.41,
+    species: "H₂",
+    Dab: T => 6.8e-5 * Math.pow(T/300, 1.75),
+  },
+  oxygen: {
+    name: "Oxygen (O₂)", hint: "O₂ gas. Valid: 150–2000 K.",
+    type: "gas",
+    M: 32.0e-3,
+    cp: T => 910 + 0.35*(T-300),
+    k: T => 0.0263 + 8.5e-5*(T-300),
+    mu: T => 1.919e-5 * Math.pow(T/300, 0.7),
+    Pr: T => { let mu=MaterialDB.oxygen.mu(T), k=MaterialDB.oxygen.k(T), cp=MaterialDB.oxygen.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*32.0e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.4,
+    species: "O₂",
+    Dab: T => 1.8e-5 * Math.pow(T/300, 1.75),
+  },
+  methane: {
+    name: "Methane (CH₄)", hint: "CH₄ gas. Valid: 200–1200 K.",
+    type: "gas",
+    M: 16.043e-3,
+    cp: T => 2226 + 0.8*(T-300),
+    k: T => 0.0328 + 1.4e-4*(T-300),
+    mu: T => 1.1e-5 * Math.pow(T/300, 0.87),
+    Pr: T => { let mu=MaterialDB.methane.mu(T), k=MaterialDB.methane.k(T), cp=MaterialDB.methane.cp(T); return mu*cp/k; },
+    rho: (T,P) => P*16.043e-3/(8.314*T),
+    beta: T => 1/T,
+    gamma: T => 1.3,
+    species: "CH₄",
+    Dab: T => 2.4e-5 * Math.pow(T/300, 1.75),
+  },
+  ethanol: {
+    name: "Ethanol", hint: "Liquid ethanol. Valid: 270–400 K.",
+    type: "liquid",
+    M: 46.07e-3,
+    cp: T => 2440 + 1.5*(T-300),
+    k: T => 0.167 - 2.1e-4*(T-300),
+    mu: T => 1.074e-3 * Math.exp(-0.023*(T-300)),
+    Pr: T => { let mu=MaterialDB.ethanol.mu(T), k=MaterialDB.ethanol.k(T), cp=MaterialDB.ethanol.cp(T); return mu*cp/k; },
+    rho: (T,P) => 789 - 0.98*(T-293),
+    beta: T => 1.1e-3,
+    gamma: T => null,
+    species: "C₂H₅OH",
+    Dab: T => 1.0e-9,
+  },
+  engine_oil: {
+    name: "Engine Oil (SAE 10W)", hint: "Liquid oil. Valid: 280–430 K.",
+    type: "liquid",
+    M: null,
+    cp: T => 1890 + 2.0*(T-300),
+    k: T => 0.144 - 2.4e-5*(T-300),
+    mu: T => 0.286 * Math.exp(-0.0605*(T-300)),
+    Pr: T => { let mu=MaterialDB.engine_oil.mu(T), k=MaterialDB.engine_oil.k(T), cp=MaterialDB.engine_oil.cp(T); return mu*cp/k; },
+    rho: (T,P) => 884 - 0.7*(T-300),
+    beta: T => 7.0e-4,
+    gamma: T => null,
+    species: "hydrocarbon mix",
+    Dab: T => 1e-11,
+  },
+  glycerol: {
+    name: "Glycerol", hint: "Liquid glycerol. Valid: 280–420 K.",
+    type: "liquid",
+    M: 92.09e-3,
+    cp: T => 2435 + 0.9*(T-300),
+    k: T => 0.285 - 5e-5*(T-300),
+    mu: T => 1.412 * Math.exp(-0.046*(T-293)),
+    Pr: T => { let mu=MaterialDB.glycerol.mu(T), k=MaterialDB.glycerol.k(T), cp=MaterialDB.glycerol.cp(T); return mu*cp/k; },
+    rho: (T,P) => 1261 - 0.6*(T-293),
+    beta: T => 5.0e-4,
+    gamma: T => null,
+    species: "C₃H₈O₃",
+    Dab: T => 9.4e-10,
+  },
+  mercury: {
+    name: "Mercury (Hg)", hint: "Liquid mercury. Valid: 273–630 K.",
+    type: "liquid",
+    M: 200.59e-3,
+    cp: T => 140 - 0.005*(T-300),
+    k: T => 8.18 + 0.01*(T-300),
+    mu: T => 1.52e-3 * Math.exp(-0.0035*(T-300)),
+    Pr: T => { let mu=MaterialDB.mercury.mu(T), k=MaterialDB.mercury.k(T), cp=MaterialDB.mercury.cp(T); return mu*cp/k; },
+    rho: (T,P) => 13546 - 2.55*(T-273),
+    beta: T => 1.82e-4,
+    gamma: T => null,
+    species: "Hg",
+    Dab: T => 1e-9,
+  },
+};
+
+const R = 8.314;
+const sigma = 5.670374419e-8; // Stefan-Boltzmann
+
+let lastResults = {};
+
+function getInputs() {
+  return {
+    mat: document.getElementById('material').value,
+    T: parseFloat(document.getElementById('temperature').value),
+    P: parseFloat(document.getElementById('pressure').value),
+    u: parseFloat(document.getElementById('velocity').value),
+    L: parseFloat(document.getElementById('char_length').value),
+    Tw: parseFloat(document.getElementById('wall_temp').value),
+    qpp: parseFloat(document.getElementById('heat_flux').value),
+    geom: document.getElementById('geometry').value,
+  };
+}
+
+function fmt(v, d=4) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  if (Math.abs(v) === 0) return '0';
+  if (Math.abs(v) < 0.001 || Math.abs(v) >= 1e6) return v.toExponential(d);
+  return v.toPrecision(d+1);
+}
+
+function updateMaterialHints() {
+  const mat = document.getElementById('material').value;
+  const db = MaterialDB[mat];
+  document.getElementById('material-hint').textContent = `ℹ ${db.hint}`;
+}
+
+function showStatus(msg) {
+  const bar = document.getElementById('statusBar');
+  document.getElementById('statusText').textContent = msg;
+  bar.classList.add('show');
+  setTimeout(()=>bar.classList.remove('show'), 2000);
+}
+
+function showTab(name) {
+  document.querySelectorAll('.results-section').forEach(s=>s.classList.remove('visible'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const sec = document.getElementById('tab-'+name);
+  if (sec) sec.classList.add('visible');
+  event.target.classList.add('active');
+}
+
+function showTools() {
+  document.getElementById('mainTabs').style.display='flex';
+  document.querySelectorAll('.results-section').forEach(s=>s.classList.remove('visible'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-tools_tab').classList.add('visible');
+  // activate last tab button
+  const btns = document.querySelectorAll('.tab-btn');
+  btns[btns.length-1].classList.add('active');
+}
+
+function makeCard(icon, iconClass, name, symbol, value, unit, desc, formula, delay=0) {
+  return `<div class="result-card" style="animation-delay:${delay}s">
+    <div class="card-header">
+      <div class="card-icon ${iconClass}">${icon}</div>
+      <div>
+        <div class="card-name">${name}</div>
+        <div class="card-symbol">${symbol}</div>
+      </div>
+    </div>
+    <div class="card-value number-animate">${value} <span>${unit}</span></div>
+    <div class="card-desc">${desc}</div>
+    ${formula ? `<div class="card-formula">${formula}</div>` : ''}
+  </div>`;
+}
+
+function calculate() {
+  const inp = getInputs();
+  const db = MaterialDB[inp.mat];
+  if (!db) return;
+  showStatus('Computing properties...');
+
+  const T = inp.T, P = inp.P;
+  const cp = db.cp(T);
+  const k = db.k(T);
+  const mu = db.mu(T);
+  const rho = db.rho(T, P);
+  const Pr = db.Pr(T);
+  const beta = db.beta(T);
+  const nu = mu / rho;
+  const alpha = k / (rho * cp);
+  const gamma_val = db.gamma ? db.gamma(T) : null;
+  const Dab = db.Dab(T);
+  const M = db.M;
+  const Sc = (nu > 0 && Dab > 0) ? nu / Dab : null;
+  const Le = (alpha > 0 && Dab > 0) ? alpha / Dab : null;
+
+  // Derived
+  const a_sound = (gamma_val && M) ? Math.sqrt(gamma_val * R/M * T) : null;
+  const h_evap = (inp.mat==='water') ? (2.501e6 - 2357*(T-273)) : null;
+  const Zfactor = (db.type==='gas') ? 1.0 : null; // approximate ideal
+  const cv = (gamma_val) ? cp / gamma_val : null;
+
+  lastResults = { T, P, cp, k, mu, rho, Pr, nu, alpha, beta, Dab, Sc, Le, a_sound, M, inp, db };
+
+  // THERMO
+  let thermoHTML = '';
+  const tCards = [
+    ['🌡','blue','Density','ρ',fmt(rho),'kg/m³','Mass per unit volume. Key for buoyancy, inertia.','ρ = P·M/(RT)'],
+    ['⚡','orange','Specific Heat (cp)','cp',fmt(cp),'J/(kg·K)','Energy per degree per unit mass at const. pressure.','Polynomial fit'],
+    ['📐','green','Thermal Diffusivity','α',fmt(alpha),'m²/s','Rate of heat conduction vs thermal storage.','α = k/(ρ·cp)'],
+    ['🔋','yellow','Thermal Expansion','β',fmt(beta),'1/K','Volume change per degree (drives natural convection).','β = 1/T (ideal gas)'],
+    ['🎯','purple','Prandtl Number','Pr',fmt(Pr),'—','Ratio of momentum to thermal diffusivity.','Pr = μ·cp/k'],
+    ['🔊','blue','Speed of Sound','a',fmt(a_sound),'m/s','Acoustic velocity in the medium.','a = √(γRT/M)'],
+    ['📊','orange','Specific Heat (cv)','cv',fmt(cv),'J/(kg·K)','Energy per degree at constant volume.','cv = cp/γ'],
+    ['⚖','green','Molar Mass','M',M ? fmt(M*1000) : '—','g/mol','Molecular mass of fluid.',''],
+  ];
+  tCards.forEach((c,i)=>{ thermoHTML += makeCard(c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],0.05*(i+1)); });
+  document.getElementById('thermo-results').innerHTML = thermoHTML;
+
+  // TRANSPORT
+  let transHTML = '';
+  const trCards = [
+    ['🌊','blue','Dynamic Viscosity','μ (mu)',fmt(mu),'Pa·s','Resistance to shear/flow. Sutherland law for gases.','Sutherland / exp. fit'],
+    ['🏄','orange','Kinematic Viscosity','ν (nu)',fmt(nu),'m²/s','Dynamic viscosity per unit density.','ν = μ/ρ'],
+    ['🔥','green','Thermal Conductivity','k',fmt(k),'W/(m·K)','Rate of heat flow per unit temperature gradient.','Power-law fit'],
+    ['💨','purple','Mass Diffusivity','D_AB',fmt(Dab),'m²/s','Binary diffusion coefficient (approx).','Chapman-Enskog'],
+    ['⚖','yellow','Schmidt Number','Sc',fmt(Sc),'—','Momentum vs mass diffusion. Sc = ν/D_AB.','Sc = ν/D_AB'],
+    ['🔄','blue','Lewis Number','Le',fmt(Le),'—','Thermal vs mass diffusion. Le = α/D_AB.','Le = α/D_AB'],
+    ['📡','orange','Thermal Diffusivity','α',fmt(alpha),'m²/s','Heat diffusion rate.','α = k/(ρ·cp)'],
+  ];
+  if (inp.mat === 'water' && h_evap) {
+    trCards.push(['💧','green','Latent Heat (evap)','h_fg',fmt(h_evap),'J/kg','Energy for phase change (liquid→vapor).','h_fg ~ 2501-2357(T-273)']);
+  }
+  trCards.forEach((c,i)=>{ transHTML += makeCard(c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],0.05*(i+1)); });
+  document.getElementById('transport-results').innerHTML = transHTML;
+
+  // DIMENSIONLESS
+  const u = inp.u, L = inp.L, Tw = inp.Tw;
+  const dT = Math.abs(Tw - T);
+  const Re = (nu > 0) ? u * L / nu : 0;
+  const Gr = beta * 9.81 * dT * L*L*L / (nu*nu);
+  const Ra = Gr * Pr;
+  const Ar = (u > 0) ? Gr / (Re*Re) : Infinity;
+  const Bo = Re > 0 ? Math.sqrt(Ra/(Pr*Re*Re)) : 0; // buoyancy ratio
+
+  let getRegime = (re) => {
+    if (re < 2300) return ['Laminar','regime-laminar'];
+    if (re < 4000) return ['Transition','regime-transition'];
+    return ['Turbulent','regime-turbulent'];
+  };
+  let [flowType, flowClass] = getRegime(Re);
+
+  let raType = Ra < 1e4 ? 'Conduction' : Ra < 1e9 ? 'Laminar NC' : 'Turbulent NC';
+
+  let dimHTML = '';
+  const dimCards = [
+    {name:'Reynolds', sym:'Re', val:fmt(Re,5), badge:flowType, badgeClass:flowClass,
+     desc:'Inertia vs viscous forces. Re = u·L/ν', formula:`u·L/ν = ${fmt(u)}·${fmt(L)}/${fmt(nu)}`},
+    {name:'Prandtl', sym:'Pr', val:fmt(Pr,4), badge:'Fluid Prop', badgeClass:'regime-natural',
+     desc:'Momentum vs thermal diffusivity.', formula:'μ·cp/k'},
+    {name:'Grashof', sym:'Gr', val:fmt(Gr,4), badge:'Natural Conv', badgeClass:'regime-natural',
+     desc:'Buoyancy vs viscous forces.', formula:'g·β·ΔT·L³/ν²'},
+    {name:'Rayleigh', sym:'Ra', val:fmt(Ra,4), badge:raType, badgeClass:'regime-natural',
+     desc:'Ra = Gr·Pr. Governs natural convection.', formula:'Gr × Pr'},
+    {name:'Schmidt', sym:'Sc', val:fmt(Sc,4), badge:'Mass Transfr', badgeClass:'regime-natural',
+     desc:'Momentum vs mass diffusion.', formula:'ν/D_AB'},
+    {name:'Lewis', sym:'Le', val:fmt(Le,4), badge:'Combined', badgeClass:'regime-natural',
+     desc:'Thermal vs mass diffusion. Le = Sc/Pr.', formula:'α/D_AB'},
+  ];
+  dimCards.forEach((c,i) => {
+    dimHTML += `<div class="dimless-card" style="animation-delay:${0.05*(i+1)}s">
+      <div class="dimless-name">${c.name} (${c.sym})</div>
+      <div class="dimless-value">${c.val}</div>
+      <span class="regime-badge ${c.badgeClass}">${c.badge}</span>
+      <div class="card-desc">${c.desc}</div>
+      <div class="card-formula">${c.formula}</div>
+    </div>`;
+  });
+  document.getElementById('dimless-results').innerHTML = dimHTML;
+
+  // MASS TRANSFER
+  const hm_analogy = null; // calculated in correlations
+  let massHTML = '';
+  const massCards = [
+    ['🧪','blue','Mass Diffusivity','D_AB',fmt(Dab),'m²/s','Binary diffusion coefficient.','Chapman-Enskog approx.'],
+    ['⚗','orange','Schmidt No.','Sc',fmt(Sc),'—','Analogous to Prandtl but for mass transfer.','Sc = ν/D_AB'],
+    ['🔄','green','Lewis No.','Le',fmt(Le),'—','Relative thermal-to-mass diffusion.','Le = α/D_AB = Sc/Pr'],
+    ['📊','purple','Mass Flux (Fick)','j_A',fmt(Dab * rho * 0.01 / L),'kg/(m²·s)','Approx. diffusive mass flux (ΔY=1%).','j = ρ·D_AB·(ΔY/L)'],
+    ['⚡','yellow','Molar Flux','J_A',fmt(Dab * P/(R*T) * 0.01 / L),'mol/(m²·s)','Molar diffusion flux (ideal gas, ΔY=1%).','J = (P/(RT))·D·(Δx/L)'],
+  ];
+  massCards.forEach((c,i)=>{ massHTML += makeCard(c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],0.05*(i+1)); });
+  document.getElementById('mass-results').innerHTML = massHTML;
+
+  // RADIATION
+  const eps_black = 1.0;
+  const q_black = sigma * T*T*T*T;
+  const q_net = sigma * (Tw*Tw*Tw*Tw - T*T*T*T);
+  const h_rad = Math.abs(dT) > 0.1 ? sigma * eps_black * (Tw*Tw + T*T) * (Tw + T) : 0;
+  let radHTML = '';
+  const radCards = [
+    ['☀','blue','Emissive Power (black)','E_b',fmt(q_black),'W/m²','Stefan-Boltzmann: E_b = σT⁴.','σ·T⁴'],
+    ['🌡','orange','Radiation HTC','h_rad',fmt(h_rad),'W/(m²·K)','Linearized radiation coefficient.','σε(Tw²+T∞²)(Tw+T∞)'],
+    ['🔥','green','Net Radiation Flux','q_net',fmt(q_net),'W/m²','Net exchange between Tw and T∞.','σ(Tw⁴−T∞⁴)'],
+    ['📐','purple','Planck Peak λ','λ_max',fmt(2897.8/T),'μm','Peak emission wavelength (Wien).','λ_max = 2897.8/T'],
+    ['⚡','yellow','σ × T³','h_ref',fmt(4*sigma*T*T*T),'W/(m²·K⁴)','Reference for rad linearization.','4σT³'],
+  ];
+  radCards.forEach((c,i)=>{ radHTML += makeCard(c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],0.05*(i+1)); });
+  document.getElementById('rad-results').innerHTML = radHTML;
+
+  document.getElementById('mainTabs').style.display = 'flex';
+  showTab('properties');
+  document.querySelector('.tab-btn').classList.add('active');
+  showStatus('✓ All properties computed!');
+
+  // Draw charts
+  drawCharts(inp.mat);
+}
+
+function calculateCorrelations() {
+  const inp = getInputs();
+  const db = MaterialDB[inp.mat];
+  if (!db) return;
+
+  const T = inp.T, P = inp.P;
+  const cp = db.cp(T), k = db.k(T), mu = db.mu(T), rho = db.rho(T,P);
+  const nu = mu/rho, alpha = k/(rho*cp), Pr = db.Pr(T), beta = db.beta(T);
+  const u = inp.u, L = inp.L, Tw = inp.Tw, dT = Math.abs(Tw - T);
+  const Re = nu > 0 ? u*L/nu : 0;
+  const Gr = beta * 9.81 * dT * L*L*L / (nu*nu);
+  const Ra = Gr * Pr;
+  const Dab = db.Dab(T);
+  const Sc = nu / Dab;
+  const geom = inp.geom;
+
+  let Nu_forced, Nu_nat, corr_name_f, corr_name_n, validity_f, validity_n;
+
+  if (geom === 'flat_plate') {
+    if (Re < 5e5) {
+      Nu_forced = 0.332 * Math.pow(Re, 0.5) * Math.pow(Pr, 1/3);
+      corr_name_f = 'Pohlhausen (Laminar flat plate)';
+      validity_f = `Re < 5×10⁵, Pr ≥ 0.6`;
+    } else {
+      Nu_forced = (0.037 * Math.pow(Re, 0.8) - 871) * Math.pow(Pr, 1/3);
+      corr_name_f = 'Churchill-Ozoe (Mixed BL flat plate)';
+      validity_f = `Re > 5×10⁵`;
+    }
+    // Natural
+    if (Ra <= 1e9) {
+      Nu_nat = 0.68 + 0.670 * Math.pow(Ra, 0.25) / Math.pow(1 + Math.pow(0.492/Pr, 9/16), 4/9);
+      corr_name_n = 'Churchill & Chu (Laminar, vertical plate)';
+      validity_n = 'Ra ≤ 10⁹';
+    } else {
+      Nu_nat = Math.pow(0.825 + 0.387 * Math.pow(Ra, 1/6) / Math.pow(1 + Math.pow(0.492/Pr, 9/16), 8/27), 2);
+      corr_name_n = 'Churchill & Chu (All Ra, vertical plate)';
+      validity_n = 'Ra > 10⁹';
+    }
+  } else if (geom === 'cylinder') {
+    if (Re < 40) Nu_forced = 0.75 * Math.pow(Re, 0.4) * Math.pow(Pr, 0.36);
+    else if (Re < 4000) Nu_forced = 0.51 * Math.pow(Re, 0.5) * Math.pow(Pr, 0.36);
+    else if (Re < 40000) Nu_forced = 0.26 * Math.pow(Re, 0.6) * Math.pow(Pr, 0.36);
+    else Nu_forced = 0.076 * Math.pow(Re, 0.7) * Math.pow(Pr, 0.36);
+    corr_name_f = 'Hilpert Correlation (External cylinder)';
+    validity_f = 'Re: 0.4–4×10⁵';
+    // Churchill-Bernstein
+    const Nu_cb = 0.3 + (0.62 * Math.pow(Re, 0.5) * Math.pow(Pr, 1/3)) /
+      (Math.pow(1+Math.pow(0.4/Pr, 2/3), 0.25)) * Math.pow(1 + Math.pow(Re/282000, 5/8), 4/5);
+    corr_name_f += ` | Churchill-Bernstein: Nu=${fmt(Nu_cb,4)}`;
+    Nu_nat = 0.53 * Math.pow(Ra, 0.25);
+    corr_name_n = 'Morgan (horizontal cylinder, nat. conv.)';
+    validity_n = 'Ra: 10⁻¹⁰–10¹²';
+  } else if (geom === 'sphere') {
+    Nu_forced = 2 + (0.4 * Math.pow(Re, 0.5) + 0.06 * Math.pow(Re, 2/3)) * Math.pow(Pr, 0.4);
+    corr_name_f = 'Whitaker (Sphere)';
+    validity_f = 'Re: 3.5–7.6×10⁴, Pr: 0.71–380';
+    Nu_nat = 2 + 0.589 * Math.pow(Ra, 0.25) / Math.pow(1+Math.pow(0.469/Pr,9/16),4/9);
+    corr_name_n = 'Churchill (Sphere, nat. conv.)';
+    validity_n = 'Ra ≤ 10¹¹';
+  } else if (geom === 'pipe_internal') {
+    if (Re < 2300) {
+      Nu_forced = 3.66; // constant Tw, fully developed
+      corr_name_f = 'Shah & London (Laminar, fully dev., const. Tw)';
+      validity_f = 'Re < 2300';
+    } else if (Re < 10000) {
+      Nu_forced = 0.0214 * (Math.pow(Re, 0.8) - 100) * Math.pow(Pr, 0.4);
+      corr_name_f = 'Gnielinski (Transition regime)';
+      validity_f = '2300 < Re < 10000';
+    } else {
+      const f = Math.pow(0.790*Math.log(Re)-1.64, -2);
+      Nu_forced = (f/8)*(Re-1000)*Pr / (1+12.7*Math.sqrt(f/8)*(Math.pow(Pr,2/3)-1));
+      corr_name_f = 'Gnielinski (Turbulent pipe flow)';
+      validity_f = '3000 < Re < 5×10⁶, 0.5 < Pr < 2000';
+    }
+    Nu_nat = Ra < 1e8 ? 0.59 * Math.pow(Ra, 0.25) : 0.1 * Math.pow(Ra, 1/3);
+    corr_name_n = 'McAdams (Horizontal pipe, nat. conv.)';
+    validity_n = 'Ra < 10¹²';
+  } else { // annulus fallback
+    Nu_forced = Re < 2300 ? 3.66 : 0.023 * Math.pow(Re, 0.8) * Math.pow(Pr, 0.4);
+    corr_name_f = 'Dittus-Boelter (heating, turbulent)';
+    validity_f = 'Re > 10000, 0.7 < Pr < 160';
+    Nu_nat = 0.59 * Math.pow(Ra, 0.25);
+    corr_name_n = 'McAdams'; validity_n = '';
+  }
+
+  const h_forced = Nu_forced * k / L;
+  const h_nat = Nu_nat * k / L;
+  const Sh = 0.332 * Math.pow(Re > 0 ? Re : 0, 0.5) * Math.pow(Sc, 1/3); // Analogy (flat plate)
+  const hm = Sh * Dab / L;
+
+  let corrHTML = '';
+  // Forced Convection Table
+  corrHTML += `<div class="corr-panel">
+    <div class="corr-title">🔵 Forced Convection — ${geom.replace('_',' ').toUpperCase()}</div>
+    <table class="corr-table">
+      <tr><th>Correlation</th><th>Value</th></tr>
+      <tr><td>Nusselt Number (Nu)</td><td>${fmt(Nu_forced,5)}</td></tr>
+      <tr><td>Heat Transfer Coeff. h</td><td>${fmt(h_forced)} W/(m²·K)</td></tr>
+      <tr><td>Heat Flux q″ = h·ΔT</td><td>${fmt(h_forced * dT)} W/m²</td></tr>
+      <tr><td>Reynolds Number (Re)</td><td>${fmt(Re,5)}</td></tr>
+      <tr><td>Flow Regime</td><td>${Re < 2300 ? 'Laminar' : Re < 4000 ? 'Transitional' : 'Turbulent'}</td></tr>
+      <tr><td>Correlation Used</td><td style="color:var(--muted);font-size:0.72rem;">${corr_name_f}</td></tr>
+      <tr><td>Validity</td><td style="color:var(--muted);font-size:0.72rem;">${validity_f}</td></tr>
+    </table>
+  </div>`;
+
+  // Natural Convection
+  corrHTML += `<div class="corr-panel">
+    <div class="corr-title">🟠 Natural Convection — ${geom.replace('_',' ').toUpperCase()}</div>
+    <table class="corr-table">
+      <tr><th>Correlation</th><th>Value</th></tr>
+      <tr><td>Nusselt Number (Nu)</td><td>${fmt(Nu_nat,5)}</td></tr>
+      <tr><td>Heat Transfer Coeff. h</td><td>${fmt(h_nat)} W/(m²·K)</td></tr>
+      <tr><td>Heat Flux q″ = h·ΔT</td><td>${fmt(h_nat * dT)} W/m²</td></tr>
+      <tr><td>Grashof Number (Gr)</td><td>${fmt(Gr,5)}</td></tr>
+      <tr><td>Rayleigh Number (Ra)</td><td>${fmt(Ra,5)}</td></tr>
+      <tr><td>Convection Mode</td><td>${Ra < 1e4 ? 'Conduction dominant' : Ra < 1e9 ? 'Laminar NC' : 'Turbulent NC'}</td></tr>
+      <tr><td>Correlation Used</td><td style="color:var(--muted);font-size:0.72rem;">${corr_name_n}</td></tr>
+      <tr><td>Validity</td><td style="color:var(--muted);font-size:0.72rem;">${validity_n}</td></tr>
+    </table>
+  </div>`;
+
+  // Dittus-Boelter
+  if (Re > 10000) {
+    const Nu_db_heat = 0.023 * Math.pow(Re,0.8) * Math.pow(Pr,0.4);
+    const Nu_db_cool = 0.023 * Math.pow(Re,0.8) * Math.pow(Pr,0.3);
+    corrHTML += `<div class="corr-panel">
+      <div class="corr-title">🟢 Dittus-Boelter (Re > 10000)</div>
+      <table class="corr-table">
+        <tr><th>Mode</th><th>Nu</th><th>h (W/m²K)</th></tr>
+        <tr><td>Heating (n=0.4)</td><td>${fmt(Nu_db_heat,4)}</td><td>${fmt(Nu_db_heat*k/L)}</td></tr>
+        <tr><td>Cooling (n=0.3)</td><td>${fmt(Nu_db_cool,4)}</td><td>${fmt(Nu_db_cool*k/L)}</td></tr>
+      </table>
+    </div>`;
+  }
+
+  // Mass Transfer Analogy
+  corrHTML += `<div class="corr-panel">
+    <div class="corr-title">🟣 Mass Transfer (Heat-Mass Analogy)</div>
+    <table class="corr-table">
+      <tr><th>Quantity</th><th>Value</th></tr>
+      <tr><td>Sherwood Number (Sh)</td><td>${fmt(Sh,4)}</td></tr>
+      <tr><td>Mass Transfer Coeff. (h_m)</td><td>${fmt(hm)} m/s</td></tr>
+      <tr><td>h/h_m (Lewis analogy)</td><td>${fmt(h_forced/(hm*rho*cp),4)}</td></tr>
+      <tr><td>Sc/Pr</td><td>${fmt(db.Pr(T) > 0 ? Sc/db.Pr(T) : null,4)}</td></tr>
+      <tr><td>Note</td><td style="color:var(--muted);font-size:0.72rem;">Flat plate analogy, Sh = 0.332·Re^0.5·Sc^(1/3)</td></tr>
+    </table>
+  </div>`;
+
+  document.getElementById('corr-results').innerHTML = corrHTML;
+
+  document.getElementById('mainTabs').style.display = 'flex';
+  document.querySelectorAll('.results-section').forEach(s=>s.classList.remove('visible'));
+  document.getElementById('tab-correlations').classList.add('visible');
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{ b.classList.remove('active'); if(i===3) b.classList.add('active'); });
+  showStatus('✓ Correlations computed!');
+}
+
+// ====== CHARTS ======
+function drawCharts(matKey) {
+  const db = MaterialDB[matKey];
+  const P = parseFloat(document.getElementById('pressure').value);
+  const Ts = [];
+  const startT = db.type === 'liquid' ? 280 : 250;
+  const endT = db.type === 'liquid' ? 420 : 1200;
+  const step = (endT - startT) / 40;
+  for (let t = startT; t <= endT; t += step) Ts.push(Math.round(t));
+
+  const ks = Ts.map(t=>{ try{return db.k(t);}catch{return null;} });
+  const mus = Ts.map(t=>{ try{return db.mu(t)*1e5;}catch{return null;} }); // ×1e5 for display
+  const Prs = Ts.map(t=>{ try{return db.Pr(t);}catch{return null;} });
+  const cps = Ts.map(t=>{ try{return db.cp(t)/1000;}catch{return null;} }); // kJ/kgK
+
+  // Chart 1: k and mu
+  const c1 = document.getElementById('propChart');
+  if (c1._chartInstance) c1._chartInstance.destroy();
+  c1._chartInstance = new SimpleChart(c1, {
+    labels: Ts,
+    datasets: [
+      { label:'k (W/mK)', data: ks, color:'#00d4ff', axis:'y' },
+      { label:'μ × 10⁻⁵ (Pa·s)', data: mus, color:'#ff6b35', axis:'y2' },
+    ]
+  });
+
+  // Chart 2: Pr and cp
+  const c2 = document.getElementById('prChart');
+  if (c2._chartInstance) c2._chartInstance.destroy();
+  c2._chartInstance = new SimpleChart(c2, {
+    labels: Ts,
+    datasets: [
+      { label:'Prandtl (Pr)', data: Prs, color:'#39ff14', axis:'y' },
+      { label:'cp (kJ/kgK)', data: cps, color:'#a174ff', axis:'y2' },
+    ]
+  });
+}
+
+// Mini chart renderer
+function SimpleChart(canvas, config) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600;
+  canvas.width = W;
+  const H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const pad = {top:20,right:70,bottom:40,left:70};
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+
+  ctx.fillStyle = '#111318';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = '#1e2530'; ctx.lineWidth=1;
+  for (let i=0;i<=5;i++) {
+    const y = pad.top + ph*i/5;
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+pw,y); ctx.stroke();
+  }
+  for (let i=0;i<=8;i++) {
+    const x = pad.left + pw*i/8;
+    ctx.beginPath(); ctx.moveTo(x,pad.top); ctx.lineTo(x,pad.top+ph); ctx.stroke();
+  }
+
+  const labels = config.labels;
+  config.datasets.forEach((ds, di) => {
+    const valid = ds.data.filter(v=>v!=null&&!isNaN(v)&&isFinite(v));
+    if (valid.length === 0) return;
+    const mn = Math.min(...valid), mx = Math.max(...valid);
+    const range = mx - mn || 1;
+
+    ctx.strokeStyle = ds.color; ctx.lineWidth = 2.5;
+    ctx.shadowColor = ds.color; ctx.shadowBlur = 6;
+    ctx.beginPath();
+    let first = true;
+    ds.data.forEach((v, i) => {
+      if (v == null || isNaN(v) || !isFinite(v)) return;
+      const x = pad.left + pw * i / (ds.data.length-1);
+      const y = pad.top + ph * (1 - (v-mn)/range);
+      if (first) { ctx.moveTo(x,y); first=false; } else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Axis label
+    const side = di === 0 ? 'left' : 'right';
+    ctx.fillStyle = ds.color;
+    ctx.font = '11px JetBrains Mono';
+    ctx.save();
+    if (side==='left') {
+      ctx.translate(14, pad.top + ph/2);
+      ctx.rotate(-Math.PI/2);
+    } else {
+      ctx.translate(W-14, pad.top + ph/2);
+      ctx.rotate(Math.PI/2);
+    }
+    ctx.textAlign='center';
+    ctx.fillText(ds.label, 0, 0);
+    ctx.restore();
+
+    // min/max labels
+    ctx.fillStyle = ds.color; ctx.font='10px JetBrains Mono'; ctx.textAlign='right';
+    if (side==='left') {
+      ctx.fillText(fmt(mx,3), pad.left-4, pad.top+4);
+      ctx.fillText(fmt(mn,3), pad.left-4, pad.top+ph);
+    } else {
+      ctx.textAlign='left';
+      ctx.fillText(fmt(mx,3), pad.left+pw+4, pad.top+4);
+      ctx.fillText(fmt(mn,3), pad.left+pw+4, pad.top+ph);
+    }
+  });
+
+  // X-axis labels
+  ctx.fillStyle='#6b7280'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  [0, Math.floor(labels.length/4), Math.floor(labels.length/2), Math.floor(3*labels.length/4), labels.length-1].forEach(i => {
+    if (i >= labels.length) return;
+    const x = pad.left + pw * i / (labels.length-1);
+    ctx.fillText(labels[i]+'K', x, H-8);
+  });
+
+  // X axis label
+  ctx.fillStyle='#6b7280'; ctx.textAlign='center';
+  ctx.fillText('Temperature (K)', W/2, H-1);
+}
+
+// ====== EXTRA TOOLS ======
+function convertTemp(from) {
+  let K;
+  const k = document.getElementById('tc_k');
+  const c = document.getElementById('tc_c');
+  const f = document.getElementById('tc_f');
+  const r = document.getElementById('tc_r');
+  if (from==='k') K = parseFloat(k.value);
+  else if (from==='c') K = parseFloat(c.value) + 273.15;
+  else if (from==='f') K = (parseFloat(f.value) - 32) * 5/9 + 273.15;
+  else if (from==='r') K = parseFloat(r.value) * 5/9;
+  if (isNaN(K)) return;
+  if (from!=='k') k.value = K.toFixed(3);
+  if (from!=='c') c.value = (K - 273.15).toFixed(3);
+  if (from!=='f') f.value = ((K-273.15)*9/5+32).toFixed(3);
+  if (from!=='r') r.value = (K * 9/5).toFixed(3);
+}
+
+function calcLMTD(flow) {
+  const Thi = parseFloat(document.getElementById('lm_thi').value);
+  const Tho = parseFloat(document.getElementById('lm_tho').value);
+  const Tci = parseFloat(document.getElementById('lm_tci').value);
+  const Tco = parseFloat(document.getElementById('lm_tco').value);
+  let dT1, dT2;
+  if (flow === 'parallel') {
+    dT1 = Thi - Tci; dT2 = Tho - Tco;
+  } else {
+    dT1 = Thi - Tco; dT2 = Tho - Tci;
+  }
+  const lmtd = Math.abs(dT1 - dT2) < 0.001 ? dT1 : (dT1 - dT2) / Math.log(dT1/dT2);
+  const el = document.getElementById('lmtd-result');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <span style="color:var(--accent)">ΔT₁ = ${dT1.toFixed(2)} °C</span><br>
+    <span style="color:var(--accent)">ΔT₂ = ${dT2.toFixed(2)} °C</span><br>
+    <span style="color:var(--accent2);font-weight:700;font-size:1.1rem">LMTD = ${lmtd.toFixed(3)} °C</span><br>
+    <span style="color:var(--muted);font-size:0.7rem">Flow: ${flow.toUpperCase()}</span>
+  `;
+}
+
+function calcNTU() {
+  const Cmin = parseFloat(document.getElementById('ntu_cmin').value);
+  const Cmax = parseFloat(document.getElementById('ntu_cmax').value);
+  const NTU = parseFloat(document.getElementById('ntu_val').value);
+  const type = document.getElementById('hx_type').value;
+  const Cr = Cmin/Cmax;
+  let eps;
+  if (type === 'parallel') {
+    eps = (1 - Math.exp(-NTU*(1+Cr))) / (1+Cr);
+  } else if (type === 'counter') {
+    if (Math.abs(Cr-1) < 0.001) eps = NTU/(1+NTU);
+    else eps = (1 - Math.exp(-NTU*(1-Cr))) / (1 - Cr*Math.exp(-NTU*(1-Cr)));
+  } else { // condenser/evaporator Cr≈0
+    eps = 1 - Math.exp(-NTU);
+  }
+  const q_max_ratio = eps;
+  const el = document.getElementById('ntu-result');
+  el.style.display='block';
+  el.innerHTML = `
+    <span style="color:var(--muted)">Capacity Ratio C_r = ${Cr.toFixed(3)}</span><br>
+    <span style="color:var(--accent2);font-weight:700;font-size:1.1rem">Effectiveness ε = ${(eps*100).toFixed(2)}%</span><br>
+    <span style="color:var(--muted);font-size:0.7rem">Type: ${type}. ε = q_actual / q_max</span>
+  `;
+}
+
+function calcFin() {
+  const h = parseFloat(document.getElementById('fin_h').value);
+  const k = parseFloat(document.getElementById('fin_k').value);
+  const L = parseFloat(document.getElementById('fin_L').value);
+  const t = parseFloat(document.getElementById('fin_t').value);
+  const type = document.getElementById('fin_type').value;
+  let m, mL;
+  if (type === 'rect') {
+    m = Math.sqrt(2*h/(k*t));
+  } else {
+    const r = t/2;
+    m = Math.sqrt(2*h/(k*r));
+  }
+  mL = m * L;
+  const Lc = L + t/2; // corrected length
+  const mLc = m * Lc;
+  const eta = Math.tanh(mLc) / mLc;
+  const el = document.getElementById('fin-result');
+  el.style.display='block';
+  el.innerHTML = `
+    <span style="color:var(--muted)">m = ${m.toFixed(3)} m⁻¹</span><br>
+    <span style="color:var(--muted)">mL = ${mL.toFixed(3)} | mL_c = ${mLc.toFixed(3)}</span><br>
+    <span style="color:var(--accent2);font-weight:700;font-size:1.1rem">η_fin = ${(eta*100).toFixed(2)}%</span><br>
+    <span style="color:var(--accent);font-size:0.9rem">Q_fin/Q_max = tanh(mL_c)/(mL_c)</span>
+  `;
+}
+
+function calcResistance() {
+  const hi = parseFloat(document.getElementById('res_hi').value);
+  const ho = parseFloat(document.getElementById('res_ho').value);
+  const kw = parseFloat(document.getElementById('res_k').value);
+  const t = parseFloat(document.getElementById('res_t').value);
+  const A = parseFloat(document.getElementById('res_A').value);
+  const R_conv_i = 1/(hi*A);
+  const R_cond = t/(kw*A);
+  const R_conv_o = 1/(ho*A);
+  const R_total = R_conv_i + R_cond + R_conv_o;
+  const U = 1/R_total;
+  const el = document.getElementById('res-result');
+  el.style.display='block';
+  el.innerHTML = `
+    <span style="color:var(--muted)">R_conv,i = ${R_conv_i.toFixed(5)} K/W</span><br>
+    <span style="color:var(--muted)">R_cond  = ${R_cond.toFixed(5)} K/W</span><br>
+    <span style="color:var(--muted)">R_conv,o = ${R_conv_o.toFixed(5)} K/W</span><br>
+    <span style="color:var(--accent)">R_total = ${R_total.toFixed(5)} K/W</span><br>
+    <span style="color:var(--accent2);font-weight:700;font-size:1.1rem">U = ${U.toFixed(3)} W/(m²·K)</span>
+  `;
+}
+
+function calcPsycho() {
+  const Tdb = parseFloat(document.getElementById('psy_tdb').value);
+  const RH = parseFloat(document.getElementById('psy_rh').value) / 100;
+  const P_atm = parseFloat(document.getElementById('psy_P').value);
+  // Saturation pressure (Antoine / Magnus formula)
+  const Psat = 610.78 * Math.exp(17.269*(Tdb) / (Tdb + 237.29));
+  const Pv = RH * Psat;
+  const Pa = P_atm - Pv;
+  const W = 0.622 * Pv / Pa; // specific humidity kg/kg
+  const Tdp_approx = Tdb - (1-RH)*((Tdb+238)*1.1);
+  const Twb_approx = Tdb - (Tdb - Tdp_approx) / (1 + 1.55e-3*(Tdb+273));
+  const h_moist = 1.006*Tdb + W*(2501 + 1.86*Tdb); // kJ/kg_dry_air
+  const rho_moist = P_atm / (287.05*(Tdb+273.15) * (1 + 1.608*W));
+  const el = document.getElementById('psyco-result');
+  el.style.display='block';
+  el.innerHTML = `
+    <b style="color:var(--accent)">Psychrometric Properties</b><br>
+    Dry-bulb temp: ${Tdb.toFixed(2)} °C<br>
+    Wet-bulb temp: ~${Twb_approx.toFixed(2)} °C<br>
+    Dew point: ~${Tdp_approx.toFixed(2)} °C<br>
+    Relative Humidity: ${(RH*100).toFixed(1)}%<br>
+    Saturation Pressure: ${Psat.toFixed(2)} Pa<br>
+    Partial P (vapor): ${Pv.toFixed(2)} Pa<br>
+    <b style="color:var(--accent2)">Specific Humidity W: ${(W*1000).toFixed(3)} g/kg</b><br>
+    <b style="color:var(--accent2)">Enthalpy h: ${h_moist.toFixed(2)} kJ/kg</b><br>
+    Moist Air Density: ${rho_moist.toFixed(4)} kg/m³
+  `;
+}
+
+function resetAll() {
+  document.getElementById('temperature').value = 300;
+  document.getElementById('pressure').value = 101325;
+  document.getElementById('velocity').value = 5;
+  document.getElementById('char_length').value = 0.1;
+  document.getElementById('wall_temp').value = 350;
+  document.getElementById('heat_flux').value = 1000;
+  document.getElementById('material').value = 'air';
+  document.getElementById('geometry').value = 'flat_plate';
+  document.getElementById('mainTabs').style.display = 'none';
+  document.querySelectorAll('.results-section').forEach(s=>s.classList.remove('visible'));
+  updateMaterialHints();
+  showStatus('↺ Reset complete');
+}
+
+function exportResults() {
+  const inp = getInputs();
+  const db = MaterialDB[inp.mat];
+  const T=inp.T, P=inp.P;
+  const cp=db.cp(T), k=db.k(T), mu=db.mu(T), rho=db.rho(T,P);
+  const nu=mu/rho, alpha=k/(rho*cp), Pr=db.Pr(T), beta=db.beta(T);
+  const u=inp.u, L=inp.L, Tw=inp.Tw;
+  const Re=nu>0?u*L/nu:0, Gr=beta*9.81*Math.abs(Tw-T)*L*L*L/(nu*nu), Ra=Gr*Pr;
+  const Dab=db.Dab(T), Sc=nu/Dab, Le=alpha/Dab;
+
+  const txt = `
+HMT PRO — RESULTS EXPORT
+${'='.repeat(50)}
+Date: ${new Date().toLocaleString()}
+Material: ${db.name}
+Temperature: ${T} K (${(T-273.15).toFixed(2)} °C)
+Pressure: ${P} Pa
+Velocity: ${u} m/s
+Char. Length: ${L} m
+Wall Temp: ${Tw} K
+
+THERMODYNAMIC PROPERTIES
+-------------------------
+Density (ρ):          ${fmt(rho)} kg/m³
+Specific Heat (cp):   ${fmt(cp)} J/(kg·K)
+Thermal Expansion (β): ${fmt(beta)} 1/K
+Prandtl Number (Pr):  ${fmt(Pr)}
+
+TRANSPORT PROPERTIES
+---------------------
+Dynamic Viscosity (μ):   ${fmt(mu)} Pa·s
+Kinematic Viscosity (ν): ${fmt(nu)} m²/s
+Thermal Conductivity (k): ${fmt(k)} W/(m·K)
+Thermal Diffusivity (α): ${fmt(alpha)} m²/s
+Mass Diffusivity (D_AB): ${fmt(Dab)} m²/s
+
+DIMENSIONLESS NUMBERS
+----------------------
+Reynolds (Re):   ${fmt(Re)}
+Grashof (Gr):    ${fmt(Gr)}
+Rayleigh (Ra):   ${fmt(Ra)}
+Schmidt (Sc):    ${fmt(Sc)}
+Lewis (Le):      ${fmt(Le)}
+
+RADIATION
+----------
+Blackbody power (σT⁴): ${fmt(sigma*T**4)} W/m²
+Peak wavelength (Wien): ${fmt(2897.8/T)} μm
+
+${'='.repeat(50)}
+Generated by HMT Pro
+`.trim();
+
+  document.getElementById('export-text').textContent = txt;
+  document.getElementById('exportPanel').style.display = 'block';
+  document.getElementById('exportPanel').scrollIntoView({ behavior:'smooth' });
+}
+
+function copyToClipboard() {
+  const txt = document.getElementById('export-text').textContent;
+  navigator.clipboard.writeText(txt).then(()=>showStatus('✓ Copied!'));
+}
+
+function downloadResults() {
+  const txt = document.getElementById('export-text').textContent;
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
+  a.download = 'hmt_results.txt';
+  a.click();
+}
+
+// Auto-calculate on Enter
+document.addEventListener('keydown', e => { if (e.key==='Enter') calculate(); });
+
+// Init
+updateMaterialHints();
+</script>
+</body>
+</html>
